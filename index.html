@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Falu House · Daily Planner</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #F7F5F2;
+      --bg2: #EEEAE4;
+      --bg3: #E5E0D8;
+      --text: #1A1814;
+      --text2: #5A554E;
+      --text3: #9A948C;
+      --border: #D8D2CA;
+      --border2: #C8C2BA;
+      --accent: #8B3A2A;
+      --accent-light: #F2EAE7;
+      --red: #E24B4A;
+      --amber: #EF9F27;
+      --blue: #378ADD;
+      --purple: #534AB7;
+      --green: #2D8A5E;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    .header {
+      background: var(--accent);
+      color: white;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .logo { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+    .logo span { opacity: 0.6; font-weight: 400; font-size: 14px; margin-left: 6px; }
+    .date-badge { font-size: 13px; opacity: 0.75; }
+
+    .container { max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; }
+
+    .section-label {
+      font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--text3); margin-bottom: 10px;
+    }
+
+    .goals-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 28px; }
+    @media (max-width: 540px) { .goals-grid { grid-template-columns: 1fr; } }
+
+    .goal-card {
+      background: white; border-radius: var(--radius); padding: 14px 16px;
+      border: 1px solid var(--border); box-shadow: var(--shadow);
+    }
+    .goal-number { font-size: 10px; font-weight: 600; color: var(--accent); margin-bottom: 5px; letter-spacing: 0.06em; }
+    .goal-title { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.4; margin-bottom: 4px; }
+    .goal-target { font-size: 12px; color: var(--text2); line-height: 1.4; }
+
+    .card {
+      background: white; border-radius: var(--radius); border: 1px solid var(--border);
+      box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden;
+    }
+
+    .tabs { display: flex; border-bottom: 1px solid var(--border); }
+    .tab {
+      flex: 1; font-size: 13px; font-weight: 500; color: var(--text2);
+      padding: 12px 8px; cursor: pointer; background: none; border: none;
+      border-bottom: 2px solid transparent; margin-bottom: -1px;
+      transition: color 0.15s; text-align: center;
+    }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab:hover:not(.active) { color: var(--text); }
+
+    .panel { display: none; padding: 20px; }
+    .panel.active { display: block; }
+
+    .session-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 500; padding: 4px 10px;
+      border-radius: 20px; margin-bottom: 16px;
+      border: 1px solid var(--border); color: var(--text2);
+      background: var(--bg);
+    }
+    .session-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+    .day-summary {
+      background: var(--bg); border-radius: var(--radius-sm);
+      border: 1px solid var(--border); padding: 12px 14px;
+      margin-bottom: 16px; font-size: 13px; color: var(--text2); line-height: 1.6;
+    }
+    .day-summary-label {
+      font-size: 10px; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--text3); margin-bottom: 6px;
+    }
+
+    .prompt-list { margin-bottom: 16px; }
+    .prompt-item {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 11px 0; border-bottom: 1px solid var(--border);
+    }
+    .prompt-item:last-child { border-bottom: none; }
+    .prompt-q { font-size: 13px; color: var(--text2); width: 190px; flex-shrink: 0; padding-top: 2px; line-height: 1.5; }
+    @media (max-width: 480px) { .prompt-item { flex-direction: column; gap: 4px; } .prompt-q { width: 100%; } }
+    .prompt-input {
+      flex: 1; font-size: 14px; color: var(--text); background: none;
+      border: none; outline: none; resize: none; font-family: inherit;
+      line-height: 1.5; min-height: 22px;
+    }
+    .prompt-input::placeholder { color: var(--text3); }
+
+    .divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+    .free-label { font-size: 13px; color: var(--text2); margin-bottom: 8px; }
+    .free-input {
+      width: 100%; font-size: 14px; font-family: inherit; color: var(--text);
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 12px 14px; resize: none;
+      min-height: 80px; outline: none; line-height: 1.6;
+    }
+    .free-input:focus { border-color: var(--border2); }
+    .free-input::placeholder { color: var(--text3); }
+
+    .action-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .btn {
+      font-size: 13px; font-weight: 500; padding: 8px 16px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border);
+      background: white; color: var(--text); cursor: pointer; transition: background 0.12s;
+    }
+    .btn:hover { background: var(--bg); }
+    .btn-primary {
+      background: var(--accent); color: white; border-color: var(--accent);
+    }
+    .btn-primary:hover { background: #732F21; border-color: #732F21; }
+
+    .ai-response {
+      background: var(--bg); border-radius: var(--radius-sm);
+      border: 1px solid var(--border); padding: 14px 16px; margin-top: 14px;
+      font-size: 13px; color: var(--text); line-height: 1.75; display: none;
+    }
+    .ai-response.visible { display: block; }
+    .ai-response p { margin: 0; }
+    .ai-response p + p { margin-top: 10px; }
+
+    .tasks-area { margin-bottom: 12px; }
+    .task-section { margin-bottom: 16px; }
+    .task-section-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .task-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .dot-red { background: var(--red); }
+    .dot-amber { background: var(--amber); }
+    .dot-blue { background: var(--blue); }
+    .dot-gray { background: var(--text3); }
+    .task-section-name { font-size: 11px; font-weight: 600; color: var(--text2); letter-spacing: 0.05em; text-transform: uppercase; }
+
+    .task-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 7px 0; border-bottom: 1px solid var(--border);
+    }
+    .task-row:last-child { border-bottom: none; }
+    .task-check {
+      width: 17px; height: 17px; border-radius: 4px; border: 1.5px solid var(--border2);
+      background: none; cursor: pointer; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .task-check.done { background: var(--green); border-color: var(--green); }
+    .task-check.done::after { content: '✓'; font-size: 10px; color: white; font-weight: 700; }
+    .task-text { font-size: 14px; color: var(--text); flex: 1; line-height: 1.4; }
+    .task-text.done { text-decoration: line-through; color: var(--text3); }
+    .task-del {
+      font-size: 16px; color: var(--text3); cursor: pointer; padding: 2px 6px;
+      border-radius: 4px; background: none; border: none; line-height: 1;
+    }
+    .task-del:hover { color: var(--red); background: #FEF2F2; }
+
+    .add-task-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .add-task-input {
+      flex: 1; min-width: 160px; font-size: 14px; font-family: inherit;
+      color: var(--text); background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 8px 12px; outline: none;
+    }
+    .add-task-input:focus { border-color: var(--border2); }
+    .add-task-input::placeholder { color: var(--text3); }
+    .cat-select {
+      font-size: 13px; font-family: inherit; color: var(--text2);
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 8px 10px; outline: none; cursor: pointer;
+    }
+
+    .review-section { margin-bottom: 20px; }
+    .review-q { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; line-height: 1.5; }
+    .review-hint { font-size: 12px; color: var(--text3); margin-bottom: 8px; line-height: 1.5; }
+    .review-textarea {
+      width: 100%; font-size: 13px; font-family: inherit; color: var(--text);
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 10px 12px; resize: none;
+      min-height: 70px; outline: none; line-height: 1.6;
+    }
+    .review-textarea:focus { border-color: var(--border2); }
+    .review-textarea::placeholder { color: var(--text3); }
+
+    .empty-state { font-size: 13px; color: var(--text3); padding: 12px 0; }
+
+    .loading-dots { display: inline-flex; gap: 4px; align-items: center; }
+    .loading-dots span {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--text3);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes pulse { 0%,80%,100%{opacity:0.25} 40%{opacity:1} }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">Falu House <span>Daily Planner</span></div>
+  </div>
+  <div class="date-badge" id="dateDisplay"></div>
+</div>
+
+<div class="container">
+
+  <div class="section-label">Goals</div>
+  <div class="goals-grid">
+    <div class="goal-card">
+      <div class="goal-number">01 · Revenue</div>
+      <div class="goal-title">Scale catering</div>
+      <div class="goal-target">3 contracts/mo → $1M/year</div>
+    </div>
+    <div class="goal-card">
+      <div class="goal-number">02 · Operations</div>
+      <div class="goal-title">Step back from floor</div>
+      <div class="goal-target">≤2 shifts/week, tasks delegated</div>
+    </div>
+    <div class="goal-card">
+      <div class="goal-number">03 · Brand</div>
+      <div class="goal-title">Grow audience</div>
+      <div class="goal-target">150 TFC subscribers, 2 events/mo</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('checkin', this)">Check-in</button>
+      <button class="tab" onclick="switchTab('tasks', this)">Tasks</button>
+      <button class="tab" onclick="switchTab('review', this)">Weekly review</button>
+    </div>
+
+    <!-- CHECK-IN -->
+    <div class="panel active" id="panel-checkin">
+      <div id="sessionBadgeArea"></div>
+      <div id="daySummaryArea"></div>
+      <div class="prompt-list" id="promptList"></div>
+      <div class="divider"></div>
+      <div class="free-label" id="freeLabel">Anything else — brain dump here</div>
+      <textarea class="free-input" id="freeDump" placeholder="Unfiltered thoughts, loose ideas, anything nagging at you..."></textarea>
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="organizeDay()">Organize this check-in ↗</button>
+        <button class="btn" onclick="clearCheckin()">Clear</button>
+      </div>
+      <div class="ai-response" id="checkinResponse"></div>
+    </div>
+
+    <!-- TASKS -->
+    <div class="panel" id="panel-tasks">
+      <div class="tasks-area" id="tasksArea"></div>
+      <div class="add-task-row">
+        <input class="add-task-input" id="newTaskInput" placeholder="Add a task..." onkeydown="if(event.key==='Enter')addTask()" />
+        <select class="cat-select" id="newTaskCat">
+          <option value="urgent">Urgent</option>
+          <option value="strategic">Strategic</option>
+          <option value="personal">Personal</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button class="btn btn-primary" onclick="addTask()">Add</button>
+      </div>
+    </div>
+
+    <!-- WEEKLY REVIEW -->
+    <div class="panel" id="panel-review">
+      <div class="review-section">
+        <div class="review-q">Did your week move any of your 3 goals forward?</div>
+        <div class="review-hint">Be specific — what actually happened vs. what you planned?</div>
+        <textarea class="review-textarea" id="r1" placeholder="Catering: booked X, missed Y. Events: ..."></textarea>
+      </div>
+      <div class="review-section">
+        <div class="review-q">What kept getting pushed?</div>
+        <div class="review-hint">Recurring deferrals are signals — reprioritize or delete.</div>
+        <textarea class="review-textarea" id="r2" placeholder="What didn't happen and why..."></textarea>
+      </div>
+      <div class="review-section">
+        <div class="review-q">What's the one thing next week must accomplish?</div>
+        <textarea class="review-textarea" id="r3" placeholder="One outcome, not a list..."></textarea>
+      </div>
+      <div class="review-section">
+        <div class="review-q">Any system or process that broke down?</div>
+        <div class="review-hint">Ops, team, tools — what needs fixing before next week?</div>
+        <textarea class="review-textarea" id="r4" placeholder="What broke or felt chaotic..."></textarea>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="runWeeklyReview()">Run review with Claude ↗</button>
+      </div>
+      <div class="ai-response" id="reviewResponse"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const tasks = { urgent: [], strategic: [], admin: [], personal: [] };
+const catConfig = {
+  urgent:    { label: 'Urgent',    dotClass: 'dot-red'   },
+  strategic: { label: 'Strategic', dotClass: 'dot-amber' },
+  admin:     { label: 'Admin',     dotClass: 'dot-blue'  },
+  personal:  { label: 'Personal',  dotClass: 'dot-gray'  }
+};
+const sessionLog = [];
+
+function getTimeContext() {
+  const h = new Date().getHours();
+  if (h < 12) return 'morning';
+  if (h < 16) return 'midday';
+  return 'evening';
+}
+
+function getSessionNumber() {
+  const today = new Date().toDateString();
+  return sessionLog.filter(s => s.date === today).length + 1;
+}
+
+const sessionConfig = {
+  morning: {
+    color: '#EF9F27', label: 'Morning session',
+    freeLabel: 'Anything else on your mind before the day starts',
+    prompts: [
+      { id: 'p1', q: 'What must get done today?' },
+      { id: 'p2', q: 'Which of your 3 goals does today serve?' },
+      { id: 'p3', q: 'What would make today a win?' },
+      { id: 'p4', q: 'Anything blocking you right now?' }
+    ]
+  },
+  midday: {
+    color: '#378ADD', label: 'Midday check-in',
+    freeLabel: 'Anything shifting — new priorities, things to drop',
+    prompts: [
+      { id: 'p1', q: 'How is the morning tracking vs. your plan?' },
+      { id: 'p2', q: 'What\'s the most important thing left today?' },
+      { id: 'p3', q: 'Anything to cut or reschedule?' },
+      { id: 'p4', q: 'Any decisions you\'re sitting on?' }
+    ]
+  },
+  evening: {
+    color: '#534AB7', label: 'Evening reflection',
+    freeLabel: 'Loose thoughts, things to carry forward, or just decompress',
+    prompts: [
+      { id: 'p1', q: 'Did you hit your win condition for today?' },
+      { id: 'p2', q: 'What moved a goal forward today?' },
+      { id: 'p3', q: 'What carries to tomorrow?' },
+      { id: 'p4', q: 'One thing you\'d do differently?' }
+    ]
+  }
+};
+
+function buildCheckinUI() {
+  const ctx = getTimeContext();
+  const cfg = sessionConfig[ctx];
+  const sessionNum = getSessionNumber();
+
+  document.getElementById('sessionBadgeArea').innerHTML =
+    `<div class="session-badge"><div class="session-dot" style="background:${cfg.color}"></div>${cfg.label}${sessionNum > 1 ? ' · check-in #' + sessionNum : ''}</div>`;
+
+  const todaySessions = sessionLog.filter(s => s.date === new Date().toDateString());
+  if (todaySessions.length > 0) {
+    let html = '<div class="day-summary"><div class="day-summary-label">Today so far</div>';
+    todaySessions.forEach(s => {
+      html += `<div style="margin-bottom:6px"><span style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--text3)">${s.label}</span><div style="font-size:13px;color:var(--text2);margin-top:2px;line-height:1.5">${s.summary}</div></div>`;
+    });
+    html += '</div>';
+    document.getElementById('daySummaryArea').innerHTML = html;
+  } else {
+    document.getElementById('daySummaryArea').innerHTML = '';
+  }
+
+  document.getElementById('promptList').innerHTML = cfg.prompts.map(p =>
+    `<div class="prompt-item"><div class="prompt-q">${p.q}</div><textarea class="prompt-input" id="${p.id}" rows="2" placeholder=""></textarea></div>`
+  ).join('');
+
+  document.getElementById('freeLabel').textContent = cfg.freeLabel;
+}
+
+function setDate() {
+  document.getElementById('dateDisplay').textContent = new Date().toLocaleDateString('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+  });
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-' + name).classList.add('active');
+}
+
+function renderTasks() {
+  const area = document.getElementById('tasksArea');
+  area.innerHTML = '';
+  let hasAny = false;
+  for (const [cat, items] of Object.entries(tasks)) {
+    if (!items.length) continue;
+    hasAny = true;
+    const cfg = catConfig[cat];
+    const sec = document.createElement('div');
+    sec.className = 'task-section';
+    sec.innerHTML = `<div class="task-section-header"><div class="task-dot ${cfg.dotClass}"></div><div class="task-section-name">${cfg.label}</div></div><div class="task-list" id="list-${cat}"></div>`;
+    area.appendChild(sec);
+    const list = sec.querySelector('.task-list');
+    items.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'task-row';
+      row.innerHTML = `<button class="task-check ${item.done ? 'done' : ''}" onclick="toggleTask('${cat}',${idx})" aria-label="Mark done"></button><span class="task-text ${item.done ? 'done' : ''}">${item.text}</span><button class="task-del" onclick="deleteTask('${cat}',${idx})" aria-label="Delete">×</button>`;
+      list.appendChild(row);
+    });
+  }
+  if (!hasAny) area.innerHTML = '<div class="empty-state">No tasks yet. Add one below or run your check-in.</div>';
+}
+
+function addTask() {
+  const input = document.getElementById('newTaskInput');
+  const cat = document.getElementById('newTaskCat').value;
+  const text = input.value.trim();
+  if (!text) return;
+  tasks[cat].push({ text, done: false });
+  input.value = '';
+  renderTasks();
+}
+
+function toggleTask(cat, idx) { tasks[cat][idx].done = !tasks[cat][idx].done; renderTasks(); }
+function deleteTask(cat, idx) { tasks[cat].splice(idx, 1); renderTasks(); }
+
+function clearCheckin() {
+  ['p1','p2','p3','p4','freeDump'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+  const r = document.getElementById('checkinResponse');
+  r.classList.remove('visible'); r.innerHTML = '';
+}
+
+function showLoading(elId) {
+  const el = document.getElementById(elId);
+  el.classList.add('visible');
+  el.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+}
+
+async function callClaude(prompt) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system: `You are an embedded planning assistant inside Leah's Falu House daily planner. Leah is the founder of Falu House, a Scandinavian café and catering business in Greenpoint, Brooklyn. Her 3 operating goals: (1) Revenue scale — 3 catering contracts/month toward $1M/year, (2) Operational independence — ≤2 floor shifts/week, all recurring tasks delegated, (3) Brand & audience — 150 Tinned Fish Club paid subscribers, 2 ticketed events/month. Be direct, concise, honest. No filler. No affirmations. Push back if her priorities don't serve her goals. Plain text only, short paragraphs. Numbered lists only when sequencing matters. Max 180 words.`,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  const data = await res.json();
+  return data.content.filter(b => b.type === 'text').map(b => b.text).join('');
+}
+
+async function organizeDay() {
+  const ctx = getTimeContext();
+  const cfg = sessionConfig[ctx];
+  const vals = ['p1','p2','p3','p4'].map(id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; });
+  const free = document.getElementById('freeDump').value.trim();
+  if (!vals[0] && !free) { alert('Fill in at least the first question or the brain dump.'); return; }
+
+  const todaySessions = sessionLog.filter(s => s.date === new Date().toDateString());
+  const priorContext = todaySessions.length > 0
+    ? 'Prior check-ins today:\n' + todaySessions.map(s => `${s.label}: ${s.summary}`).join('\n') + '\n\n' : '';
+
+  const questions = cfg.prompts.map((p, i) => `${p.q}: ${vals[i] || 'not answered'}`).join('\n');
+  const prompt = `${priorContext}${cfg.label} from Leah:\n${questions}\nBrain dump: ${free || 'none'}\n\nGiven the time of day (${ctx}) and her prior check-ins today if any, give her a sharp, direct response. Identify her highest-leverage next action, call out anything that doesn't serve her 3 goals, and flag any pattern or blocker worth naming.`;
+
+  showLoading('checkinResponse');
+  try {
+    const reply = await callClaude(prompt);
+    const el = document.getElementById('checkinResponse');
+    el.innerHTML = reply.split('\n\n').map(p => `<p>${p.replace(/\n/g,'<br>')}</p>`).join('');
+    el.classList.add('visible');
+    const summary = vals.filter(Boolean).join(' · ') + (free ? ' · ' + free.slice(0,80) : '');
+    sessionLog.push({ date: new Date().toDateString(), label: cfg.label, summary: summary.slice(0,160), time: ctx });
+    parseTasks(vals[0], free);
+    buildCheckinUI();
+  } catch(e) {
+    document.getElementById('checkinResponse').innerHTML = 'Something went wrong. Try again.';
+  }
+}
+
+function parseTasks(must, free) {
+  const urgentKw = ['payroll','book','airbnb','rental','invoice','payment','call','email','confirm'];
+  const strategicKw = ['catering','event','content','instagram','post','goal','plan','system','ai','cloud','assistant','proposal','pitch'];
+  const personalKw = ['puglia','milan','personal','trip','run','arthur','airbnb'];
+  const lines = ((must||'') + '\n' + (free||'')).split(/[\n,;]+/).map(s => s.trim()).filter(s => s.length > 4 && s.length < 120);
+  lines.forEach(line => {
+    const l = line.toLowerCase();
+    let cat = 'admin';
+    if (strategicKw.some(k => l.includes(k))) cat = 'strategic';
+    else if (personalKw.some(k => l.includes(k))) cat = 'personal';
+    else if (urgentKw.some(k => l.includes(k))) cat = 'urgent';
+    const exists = Object.values(tasks).flat().some(t => t.text.toLowerCase() === line.toLowerCase());
+    if (!exists) tasks[cat].push({ text: line, done: false });
+  });
+  renderTasks();
+}
+
+async function runWeeklyReview() {
+  const r1 = document.getElementById('r1').value.trim();
+  const r2 = document.getElementById('r2').value.trim();
+  const r3 = document.getElementById('r3').value.trim();
+  const r4 = document.getElementById('r4').value.trim();
+  if (!r1 && !r3) { alert('Fill in at least a couple of fields first.'); return; }
+  showLoading('reviewResponse');
+  const prompt = `Weekly review from Leah:\nGoal progress: ${r1||'not filled'}\nWhat kept getting pushed: ${r2||'nothing noted'}\nNext week's one thing: ${r3||'not specified'}\nWhat broke down: ${r4||'nothing noted'}\n\nGive her a sharp debrief. Identify the pattern in what she's avoiding, call out whether her "one thing" is actually the right priority, and give her one specific operational fix for whatever broke down.`;
+  try {
+    const reply = await callClaude(prompt);
+    const el = document.getElementById('reviewResponse');
+    el.innerHTML = reply.split('\n\n').map(p => `<p>${p.replace(/\n/g,'<br>')}</p>`).join('');
+    el.classList.add('visible');
+  } catch(e) {
+    document.getElementById('reviewResponse').innerHTML = 'Something went wrong. Try again.';
+  }
+}
+
+setDate();
+buildCheckinUI();
+renderTasks();
+</script>
+</body>
+</html>
