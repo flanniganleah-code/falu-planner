@@ -347,9 +347,8 @@ const sessionConfig = {
     freeLabel: 'Anything else on your mind before the day starts',
     prompts: [
       { id: 'p1', q: 'What must get done today?' },
-      { id: 'p2', q: 'Which of your 3 goals does today serve?' },
-      { id: 'p3', q: 'What would make today a win?' },
-      { id: 'p4', q: 'Anything blocking you right now?' }
+      { id: 'p2', q: 'What would move the needle today?' },
+      { id: 'p3', q: 'Anything blocking you right now?' }
     ]
   },
   midday: {
@@ -357,19 +356,17 @@ const sessionConfig = {
     freeLabel: 'Anything shifting — new priorities, things to drop',
     prompts: [
       { id: 'p1', q: 'How is the morning tracking vs. your plan?' },
-      { id: 'p2', q: 'What\'s the most important thing left today?' },
-      { id: 'p3', q: 'Anything to cut or reschedule?' },
-      { id: 'p4', q: 'Any decisions you\'re sitting on?' }
+      { id: 'p2', q: 'What would move the needle in the time you have left?' },
+      { id: 'p3', q: 'Anything to cut, defer, or decide?' }
     ]
   },
   evening: {
     color: '#534AB7', label: 'Evening reflection',
     freeLabel: 'Loose thoughts, things to carry forward, or just decompress',
     prompts: [
-      { id: 'p1', q: 'Did you hit your win condition for today?' },
-      { id: 'p2', q: 'What moved a goal forward today?' },
-      { id: 'p3', q: 'What carries to tomorrow?' },
-      { id: 'p4', q: 'One thing you\'d do differently?' }
+      { id: 'p1', q: 'Did anything move the needle today?' },
+      { id: 'p2', q: 'What carries to tomorrow?' },
+      { id: 'p3', q: 'One thing you\'d do differently?' }
     ]
   }
 };
@@ -451,7 +448,7 @@ function toggleTask(cat, idx) { tasks[cat][idx].done = !tasks[cat][idx].done; re
 function deleteTask(cat, idx) { tasks[cat].splice(idx, 1); renderTasks(); }
 
 function clearCheckin() {
-  ['p1','p2','p3','p4','freeDump'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+  ['p1','p2','p3','freeDump'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
   const r = document.getElementById('checkinResponse');
   r.classList.remove('visible'); r.innerHTML = '';
 }
@@ -463,24 +460,21 @@ function showLoading(elId) {
 }
 
 async function callClaude(prompt) {
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const systemPrompt = `You are an embedded planning assistant inside Leah's Falu House daily planner. Leah is the founder of Falu House, a Scandinavian café and catering business in Greenpoint, Brooklyn. Her 3 operating goals: (1) Revenue scale — 3 catering contracts/month toward $1M/year, (2) Operational independence — ≤2 floor shifts/week, all recurring tasks delegated, (3) Brand & audience — 150 Tinned Fish Club paid subscribers, 2 ticketed events/month. Be direct, concise, honest. No filler. No affirmations. Push back if her priorities don't serve her goals. Infer which goals today's tasks serve — don't ask her to map them. Plain text only, short paragraphs. Numbered lists only when sequencing matters. Max 180 words.`;
+  const res = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 1000,
-      system: `You are an embedded planning assistant inside Leah's Falu House daily planner. Leah is the founder of Falu House, a Scandinavian café and catering business in Greenpoint, Brooklyn. Her 3 operating goals: (1) Revenue scale — 3 catering contracts/month toward $1M/year, (2) Operational independence — ≤2 floor shifts/week, all recurring tasks delegated, (3) Brand & audience — 150 Tinned Fish Club paid subscribers, 2 ticketed events/month. Be direct, concise, honest. No filler. No affirmations. Push back if her priorities don't serve her goals. Plain text only, short paragraphs. Numbered lists only when sequencing matters. Max 180 words.`,
-      messages: [{ role: 'user', content: prompt }]
-    })
+    body: JSON.stringify({ prompt, systemPrompt })
   });
   const data = await res.json();
-  return data.content.filter(b => b.type === 'text').map(b => b.text).join('');
+  if (data.error) throw new Error(data.error);
+  return data.text;
 }
 
 async function organizeDay() {
   const ctx = getTimeContext();
   const cfg = sessionConfig[ctx];
-  const vals = ['p1','p2','p3','p4'].map(id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; });
+  const vals = ['p1','p2','p3'].map(id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; });
   const free = document.getElementById('freeDump').value.trim();
   if (!vals[0] && !free) { alert('Fill in at least the first question or the brain dump.'); return; }
 
